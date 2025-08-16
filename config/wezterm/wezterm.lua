@@ -1,5 +1,8 @@
 local wezterm = require "wezterm"
 local panes = require "panes"
+local config = wezterm.config_builder()
+
+local pinned_tabs = wezterm.plugin.require "https://github.com/selectnull/pinned-tabs.wezterm.git"
 
 local keys = {
   -- split pane
@@ -52,7 +55,7 @@ for i = 1, 8 do
   })
 end
 
-return {
+for k, v in pairs {
   font = wezterm.font "Roboto Mono",
   font_size = 15.0,
 
@@ -77,4 +80,38 @@ return {
 
   -- number of scrollback lines to keep
   scrollback_lines = 10000,
-}
+} do
+  config[k] = v
+end
+
+-- Clean up pinned_tabs stale states on startup
+wezterm.on("gui-startup", function()
+  pinned_tabs.cleanup()
+end)
+
+-- add to config
+pinned_tabs.apply_to_config(config, {
+  keys = {
+    {
+      key = "o",
+      mods = "CMD",
+      tab = {
+        program = "/opt/homebrew/bin/opencode",
+        cwd = "~/vault/",
+        args = { "/Users/sasha/vault" },
+      },
+    },
+    {
+      key = "h",
+      mods = "CMD|ALT",
+      tab = { program = "/opt/homebrew/bin/htop" },
+    },
+    {
+      key = "e",
+      mods = "CMD",
+      tab = { name = "editor", cwd = "~/work/" },
+    },
+  },
+})
+
+return config
